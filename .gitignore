@@ -1,6 +1,14 @@
-# Ignore every actual shell besides the placeholder .gitkeep
-canvas_shells/*
-!canvas_shells/.gitkeep
+# Ignore every actual shell (as imscc or zip) besides the placeholder .gitkeep
+01_raw_imscc/*
+!01_raw_imscc/.gitkeep
+02_raw_zip/*
+!02_raw_zip/.gitkeep
+03_extracted_files/*
+!03_extracted_files/.gitkeep
+04_finished_zip/*
+!04_finished_zip/.gitkeep
+05_finished_imscc/*
+!05_finished_imscc/.gitkeep
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
