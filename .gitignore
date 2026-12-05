@@ -1,3 +1,7 @@
+# Ignore every actual shell besides the placeholder .gitkeep
+canvas_shells/*
+!canvas_shells/.gitkeep
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
