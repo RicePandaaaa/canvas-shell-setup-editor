@@ -5,24 +5,28 @@ from pathlib import Path
 
 # Project specific imports
 from .paths import ROOT
-from .parsing.extract_raw_imscc import extract_all
+import csse.parsing as canvas_parser
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    # Parse the arguments and verify paths
+    try:
+        args_parser = canvas_parser.generate_arg_parser()
+    except NotADirectoryError as e:
+        sys.exit(f"CLI Error: {e}")
 
-    # Although project has these directories already, there's a non-zero chance the user prefers their own directories
-    parser.add_argument("--raw-imscc-dir", type=Path, default=ROOT / "01_raw_imscc")
-    parser.add_argument("--raw-zip-dir",  type=Path, default=ROOT / "02_raw_zip")
-    parser.add_argument("--extract-dir",   type=Path, default=ROOT / "03_extracted_files")
-    parser.add_argument("--fin-zip-dir",   type=Path, default=ROOT / "04_finished_zip")
-    parser.add_argument("--fin-imscc-dir", type=Path, default=ROOT / "05_finished_imscc")
+    # Have the paths ready via a dict
+    args: dict[str, Path] = vars(args_parser.parse_args())
+    
+    # Have the actual keys on hand for reference
+    arg_keys = ['raw_imscc_dir',   # --raw-imscc-dir
+                           'raw_zip_dir',     # --raw-zip-dir
+                           'extract_dir',     # --extract-dir
+                           'fin_zip_dir',     # --fin-zip-dir
+                           'fin_imscc_dir']   # --fin-imscc-dir
 
-    args: dict[str, Path] = vars(parser.parse_args())
+    # As the parser is parsing.py, this error alerts if this file or parsing.py
+    # has updated argument names not reflected in the other file
+    assert sorted(arg_keys) == sorted(list(args.keys())), "CODE ERROR: Mismatch in expected argument names"
 
-    # Non existent folder error handling
-    for arg, dir_path in args.items():
-        if not dir_path.is_dir():
-            # Reformat the argument name correctly
-            arg_name = f"--{arg.replace('_', '-')}"
-            sys.exit(f"Error: \"{dir_path}\", provided for {arg_name}, is not a valid directory.")
+
