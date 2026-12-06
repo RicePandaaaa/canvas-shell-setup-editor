@@ -8,24 +8,8 @@ import shutil
 import zipfile
 
 # Project specific imports
-from .paths import ROOT
+from ..paths import ROOT
 
-
-def extract_from_imscc(raw_imscc_dir: Path, raw_zip_dir: Path, dest_dir: Path) -> None:
-    """
-    Extracts all the files from each .imscc file in the given directory
-
-    Args:
-        raw_imscc_dir (Path): Path to directory with the raw .imscc files
-        raw_zip_dir (Path):   Path to directory to store the converted raw zip folders
-        dest_dir (Path):      Path to directory to store the fully extracted data folders
-
-    Returns:
-        None
-    """
-
-    # Copy the .imscc into a zip
-    pass
 
 
 def generate_arg_parser() -> argparse.ArgumentParser:

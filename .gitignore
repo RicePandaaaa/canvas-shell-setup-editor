@@ -1,5 +1,6 @@
 # Ignore every actual shell (as imscc or zip) besides the placeholder .gitkeep
 pipeline/*/*
+pipeline/file_naming_scheme.csv
 !pipeline/*/.gitkeep
 
 # Byte-compiled / optimized / DLL files

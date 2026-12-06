@@ -5,7 +5,7 @@ from pathlib import Path
 
 # Project specific imports
 from .paths import ROOT
-import csse.parsing as canvas_parser
+from csse.parsing import canvas_parser, imscc_tools
 
 
 def main():
@@ -28,5 +28,12 @@ def main():
     # As the parser is parsing.py, this error alerts if this file or parsing.py
     # has updated argument names not reflected in the other file
     assert sorted(arg_keys) == sorted(list(args.keys())), "CODE ERROR: Mismatch in expected argument names"
+
+    # Extract the .imscc files
+    imscc_tools.extract_from_imscc(
+        raw_imscc_dir=args["raw_imscc_dir"],
+        raw_zip_dir=args["raw_zip_dir"],
+        dest_dir=args["extract_dir"]
+    )
 
 
