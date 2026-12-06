@@ -5,13 +5,13 @@ from pathlib import Path
 
 # Project specific imports
 from .paths import ROOT
-from csse.parsing import canvas_parser, imscc_tools
+from csse.parsing import imscc_parser, imscc_packaging
 
 
 def main():
     # Parse the arguments and verify paths
     try:
-        args_parser = canvas_parser.generate_arg_parser()
+        args_parser = imscc_parser.generate_arg_parser()
     except NotADirectoryError as e:
         sys.exit(f"CLI Error: {e}")
 
@@ -30,7 +30,7 @@ def main():
     assert sorted(arg_keys) == sorted(list(args.keys())), "CODE ERROR: Mismatch in expected argument names"
 
     # Extract the .imscc files
-    imscc_tools.extract_from_imscc(
+    imscc_packaging.extract_from_imscc(
         raw_imscc_dir=args["raw_imscc_dir"],
         raw_zip_dir=args["raw_zip_dir"],
         dest_dir=args["extract_dir"]
