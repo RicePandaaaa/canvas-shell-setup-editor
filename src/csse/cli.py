@@ -39,3 +39,8 @@ def main():
 
     # Parse the extracted folders and store them
     courses: list[course.Course] = []
+
+    # Courses will be displayed to the user, so also sort them as glob() does not preserve order
+    for folder_path in sorted(args["extract_dir"].glob("*/")):
+        extracted_course = xml_parser.parse_course(folder_path)
+        courses.append(extracted_course)
