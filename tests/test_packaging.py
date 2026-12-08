@@ -14,6 +14,12 @@ from csse.parsing.imscc_packaging import package_to_zip, zip_to_imscc
 
 COURSE = "my-course"
 
+# package_to_zip appends "_EDITED" so a finished shell is never confused with the
+# raw .zip in the pipeline (see the real pipeline/04_finished_zip output). The
+# tests must expect that suffix.
+ZIP_NAME = f"{COURSE}_EDITED.zip"
+IMSCC_NAME = f"{COURSE}_EDITED.imscc"
+
 MANIFEST = "imsmanifest.xml"
 MANIFEST_CONTENT = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -78,7 +84,7 @@ def test_package_to_zip_creates_one_zip(extract_dir):
     package_to_zip(extract_dir=extract_dir, fin_zip_dir=out_zip_dir)
 
     zips = sorted(out_zip_dir.glob("*.zip"))
-    assert [z.name for z in zips] == [f"{COURSE}.zip"]
+    assert [z.name for z in zips] == [ZIP_NAME]
 
 
 def test_package_to_zip_contents_at_root_not_nested(extract_dir):
@@ -86,7 +92,7 @@ def test_package_to_zip_contents_at_root_not_nested(extract_dir):
 
     package_to_zip(extract_dir=extract_dir, fin_zip_dir=out_zip_dir)
 
-    with zipfile.ZipFile(out_zip_dir / f"{COURSE}.zip") as zf:
+    with zipfile.ZipFile(out_zip_dir / ZIP_NAME) as zf:
         names = set(zf.namelist())
 
     # Entries live at the archive root, not nested under the folder name
@@ -109,7 +115,7 @@ def test_package_to_zip_round_trips_every_file(extract_dir):
         BINARY: (extract_dir / COURSE / BINARY).read_bytes(),
     }
 
-    with zipfile.ZipFile(out_zip_dir / f"{COURSE}.zip") as zf:
+    with zipfile.ZipFile(out_zip_dir / ZIP_NAME) as zf:
         names = set(zf.namelist())
         for rel, expected in originals.items():
             assert rel in names, f"{rel} missing from zip"
@@ -119,7 +125,7 @@ def test_package_to_zip_round_trips_every_file(extract_dir):
 def test_package_to_zip_skips_existing(extract_dir, capsys):
     extract_dir, out_zip_dir = extract_dir
 
-    target = out_zip_dir / f"{COURSE}.zip"
+    target = out_zip_dir / ZIP_NAME
     # Pre-create the zip with sentinel content that must survive untouched
     sentinel = b"DO-NOT-OVERWRITE"
     target.write_bytes(sentinel)
@@ -146,7 +152,7 @@ def test_package_to_zip_one_zip_per_subfolder(tmp_path):
 
     package_to_zip(extract_dir=extract_dir, fin_zip_dir=out_zip_dir)
 
-    assert sorted(z.name for z in out_zip_dir.glob("*.zip")) == ["alpha.zip", "zebra.zip"]
+    assert sorted(z.name for z in out_zip_dir.glob("*.zip")) == ["alpha_EDITED.zip", "zebra_EDITED.zip"]
 
 
 # ---------------------------------------------------------------------------
@@ -163,8 +169,8 @@ def test_zip_to_imscc_creates_matching_imscc(extract_dir):
 
     zip_to_imscc(fin_zip_dir=out_zip_dir, fin_imscc_dir=imscc_dir)
 
-    imscc = imscc_dir / f"{COURSE}.imscc"
-    finished_zip = out_zip_dir / f"{COURSE}.zip"
+    imscc = imscc_dir / IMSCC_NAME
+    finished_zip = out_zip_dir / ZIP_NAME
 
     assert imscc.is_file()
 
@@ -186,7 +192,7 @@ def test_zip_to_imscc_skips_existing(extract_dir, capsys):
     imscc_dir = extract_dir / "05_finished_imscc"
     imscc_dir.mkdir(parents=True)
 
-    target = imscc_dir / f"{COURSE}.imscc"
+    target = imscc_dir / IMSCC_NAME
     sentinel = b"DO-NOT-OVERWRITE"
     target.write_bytes(sentinel)
 

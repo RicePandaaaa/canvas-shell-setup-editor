@@ -1,0 +1,1 @@
+"""Local, dependency-free web UI for the CSSE pipeline."""
