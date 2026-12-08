@@ -5,7 +5,8 @@ from pathlib import Path
 
 # Project specific imports
 from .paths import ROOT
-from csse.parsing import imscc_parser, imscc_packaging
+from csse.parsing import imscc_parser, imscc_packaging, xml_parser
+from csse.course_data import course
 
 
 def main():
@@ -36,4 +37,5 @@ def main():
         dest_dir=args["extract_dir"]
     )
 
-
+    # Parse the extracted folders and store them
+    courses: list[course.Course] = []
