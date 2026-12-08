@@ -5,7 +5,8 @@ from pathlib import Path
 
 # Project specific imports
 from .paths import ROOT
-from csse.parsing import imscc_parser, imscc_packaging
+from csse.parsing import imscc_parser, imscc_packaging, xml_parser
+from csse.course_data import course
 
 
 def main():
@@ -32,8 +33,26 @@ def main():
     # Extract the .imscc files
     imscc_packaging.extract_from_imscc(
         raw_imscc_dir=args["raw_imscc_dir"],
-        raw_zip_dir=args["raw_zip_dir"],
-        dest_dir=args["extract_dir"]
+        raw_zip_dir=  args["raw_zip_dir"],
+        dest_dir=     args["extract_dir"]
     )
 
+    # Parse the extracted folders and store them
+    courses: list[course.Course] = []
 
+    # Courses will be displayed to the user, so also sort them as glob() does not preserve order
+    for folder_path in sorted(args["extract_dir"].glob("*/")):
+        extracted_course = xml_parser.parse_course(folder_path)
+        courses.append(extracted_course)
+
+    # Re-package the extracted folders back into zips
+    imscc_packaging.package_to_zip(
+        extract_dir=args["extract_dir"],
+        fin_zip_dir=args["fin_zip_dir"]
+    )
+
+    # Convert the finished zips into .imscc files
+    imscc_packaging.zip_to_imscc(
+        fin_zip_dir=  args["fin_zip_dir"],
+        fin_imscc_dir=args["fin_imscc_dir"]
+    )

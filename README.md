@@ -23,3 +23,7 @@ With `pip` (Linux, MacOS):
 python -m venv .venv && source .venv/bin/activate
 pip install -e .
 ```
+
+## AI Usage
+
+Generative AI was used to help quickly find information and to generate code, both "from scratch" and as edits to code I wrote myself. Regardless, the code so far is verified and reviewed by me to the best of my extent. I have yet to try this code on an actual Canvas shell (waiting on practice shell).
