@@ -2,6 +2,7 @@
 pipeline/*/*
 pipeline/file_naming_scheme.csv
 !pipeline/*/.gitkeep
+*.ps1
 
 # Ignore dev container used for institution AI
 .devcontainer

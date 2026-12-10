@@ -6,8 +6,9 @@ It serves a single page on http://localhost:PORT that:
   - runs the .imscc -> extracted-folder extraction on demand
   - streams back each status message and a final confirmation
 
-The "Browse" buttons open the OS-native folder picker (via tkinter, on the
-machine the server runs on) so users never have to type a path by hand.
+The "Browse" buttons open the OS-native folder picker (Win32/zenity/kdialog/
+osascript, with a tkinter fallback) on the machine the server runs on, so users
+never have to type a path by hand.
 
 It uses only the Python standard library (http.server), so it binds to
 localhost exactly like a Flask app would: reachable only from this machine,
@@ -20,16 +21,21 @@ import queue
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 # Project specific imports
 from ..paths import ROOT
 from csse.parsing import imscc_parser, imscc_packaging
+from .folder_picker import _PickerUnavailable, pick_folder as _pick_folder_native
 
 # Folder-picker plumbing. tkinter must run on the main thread, so a request
 # handler (in a worker thread) signals here and waits for the main thread,
 # which owns the server loop, to show the dialog and publish the result.
 _dialog_request: "queue.Queue" = queue.Queue()
 _dialog_result: "queue.Queue" = queue.Queue()
+
+# Guards against two /pick requests racing to open two dialogs at once.
+_dialog_lock = threading.Lock()
 
 
 # The pipeline folders the user can see / override. Keys match the argument parser.
@@ -42,35 +48,58 @@ PIPELINE_FOLDERS: dict[str, dict[str, str]] = {
 }
 
 
-def pick_folder() -> str | None:
+def pick_folder(initial_dir: str | Path | None = None) -> str | None:
     """
     Opens the OS-native folder picker and returns the chosen directory path.
 
-    Uses tkinter's filedialog, which opens a real Explorer/Finder/desktop
-    dialog on the machine the server runs on.
+    Uses the native OS folder dialog on the machine the server runs on:
+    Win32 IFileOpenDialog on Windows, zenity/kdialog on Linux, osascript on
+    macOS. If no native backend can run it falls back to tkinter's filedialog.
 
     tkinter must run on the main thread, so this is called from a request
     handler (a worker thread) and simply hands the job to the main thread via
     a queue, then waits for the result.
 
+    Args:
+        initial_dir: Directory to open the picker in, if given and valid.
+
     Returns:
         The absolute path of the chosen folder, or None if the user cancelled
         or no display is available.
     """
-    _dialog_request.put(True)  # ask the main thread to open the dialog
-    return _dialog_result.get()  # block until the main thread returns a result
+    # Non-blocking: if another request is already showing a dialog, bail out
+    # immediately rather than stacking a second dialog behind the first.
+    if not _dialog_lock.acquire(blocking=False):
+        return None
+    try:
+        _dialog_request.put(initial_dir)  # ask the main thread to open the dialog
+        return _dialog_result.get()  # block until the main thread returns a result
+    finally:
+        _dialog_lock.release()
 
 
-def _open_folder_dialog() -> str | None:
+def _open_folder_dialog(initial_dir: str | Path | None = None) -> str | None:
     """
     Shows the OS-native folder dialog on the main thread and returns the result.
 
     Called by the main thread's loop in response to a request-handler signal.
 
+    Args:
+        initial_dir: Directory to open the picker in, if given and valid.
+
     Returns:
         The absolute path of the chosen folder, or None if the user cancelled
         or no display is available.
     """
+    try:
+        chosen = _pick_folder_native(title="Choose a folder", initial_dir=initial_dir)
+    except _PickerUnavailable:
+        chosen = _open_folder_dialog_tkinter()
+    return chosen
+
+
+def _open_folder_dialog_tkinter() -> str | None:
+    """Fallback folder picker using tkinter (only reached when no native backend runs)."""
     try:
         import tkinter as tk
         from tkinter import filedialog
@@ -322,7 +351,8 @@ PAGE_HTML = """<!doctype html>
       b.disabled = true;
       b.textContent = "Picking…";
       try {
-        const res = await fetch("/pick");
+        const initial = encodeURIComponent(field.value);
+        const res = await fetch(`/pick?initial=${initial}`);
         const data = await res.json();
         if (data.path) field.value = data.path;
       } catch (err) {
@@ -374,7 +404,11 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
         # Native folder-picker API: GET /pick -> {"path": "/abs/path" | null}
         if self.path.startswith("/pick"):
-            chosen = pick_folder()
+            parsed = urlparse(self.path)
+            params = parse_qs(parsed.query)
+            initial = params.get("initial", [None])[0]
+            initial_dir = initial if initial else None
+            chosen = pick_folder(initial_dir=initial_dir)
             body = json.dumps({"path": chosen}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -436,8 +470,8 @@ def main() -> None:
     try:
         while True:
             # Block until a request handler asks for a folder dialog
-            _dialog_request.get()
-            chosen = _open_folder_dialog()
+            initial_dir = _dialog_request.get()
+            chosen = _open_folder_dialog(initial_dir)
             _dialog_result.put(chosen)
     except KeyboardInterrupt:
         print("\nShutting down.")
