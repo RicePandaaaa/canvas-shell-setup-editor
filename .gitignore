@@ -6,6 +6,7 @@ pipeline/file_naming_scheme.csv
 
 # Ignore dev container used for institution AI
 .devcontainer
+.opencode
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
